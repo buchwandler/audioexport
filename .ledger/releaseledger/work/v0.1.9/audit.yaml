@@ -1,0 +1,71 @@
+schema_version: 1
+object_type: commit_audit_sheet
+versioning:
+  schema_version: 1
+  revision: 1
+release_version: v0.1.9
+git_base_ref: v0.1.8
+git_base_sha: 8da506a30410cb5300866eee49a956165285442a
+git_head_ref: HEAD
+git_head_sha: 96598d55330af8e255005b28f12d4b798f129bc9
+git_range: 8da506a30410cb5300866eee49a956165285442a..96598d55330af8e255005b28f12d4b798f129bc9
+commit_count: 3
+rows:
+  - sha: 1094c514d5c9c54d98cf14450eda6ba4edf17284
+    source_ref: git:1094c514d5c9c54d98cf14450eda6ba4edf17284
+    short_sha: 1094c51
+    changed_paths:
+      - .ledger/ledger.toml
+      - .ledger/planledger/.ledger-project.toml
+      - .ledger/planledger/config.toml
+    stats:
+      files_changed: 3
+      insertions: 24
+      deletions: 0
+    inspected: false
+    inspected_paths: []
+    observed_behavior: ""
+    public_impact: unknown
+    decision: needs_review
+    stale: false
+    evidence_subject: "feat: migrate ledger"
+  - sha: 3abb02b204291bd420020afdb8ef7aaa3551535c
+    source_ref: git:3abb02b204291bd420020afdb8ef7aaa3551535c
+    short_sha: 3abb02b
+    changed_paths:
+      - audioexport/audiobook.py
+      - audioexport/bundle_inspection.py
+      - tests/test_audiobook_cache.py
+      - tests/test_bundle_inspection.py
+    stats:
+      files_changed: 4
+      insertions: 129
+      deletions: 63
+    inspected: false
+    inspected_paths: []
+    observed_behavior: ""
+    public_impact: unknown
+    decision: needs_review
+    stale: false
+    evidence_subject: "feat: fix audio book export"
+  - sha: 96598d55330af8e255005b28f12d4b798f129bc9
+    source_ref: git:96598d55330af8e255005b28f12d4b798f129bc9
+    short_sha: 96598d5
+    changed_paths:
+      - audioexport/audiobook.py
+      - audioexport/formats.py
+      - audioexport/mp4cover.py
+      - audioexport/pipeline.py
+      - tests/test_audiobook_real.py
+      - tests/test_cover_and_errors.py
+    stats:
+      files_changed: 6
+      insertions: 232
+      deletions: 3
+    inspected: false
+    inspected_paths: []
+    observed_behavior: ""
+    public_impact: unknown
+    decision: needs_review
+    stale: false
+    evidence_subject: "feat: fix metadata"

@@ -1,0 +1,60 @@
+{
+  "candidate_count": 3,
+  "candidates": [
+    {
+      "additions": 24,
+      "deletions": 0,
+      "patch_file": "1094c514d5c9c54d98cf14450eda6ba4edf17284.patch",
+      "patch_sha256": "49ff0c0b434ac005e91c13cde4224b2617a8a50f47edfa4b512f24db9d6f557d",
+      "paths": [
+        ".ledger/ledger.toml",
+        ".ledger/planledger/.ledger-project.toml",
+        ".ledger/planledger/config.toml"
+      ],
+      "sha": "1094c514d5c9c54d98cf14450eda6ba4edf17284",
+      "short_sha": "1094c51",
+      "source_ref": "git:1094c514d5c9c54d98cf14450eda6ba4edf17284"
+    },
+    {
+      "additions": 129,
+      "deletions": 63,
+      "patch_file": "3abb02b204291bd420020afdb8ef7aaa3551535c.patch",
+      "patch_sha256": "dc53025483b6ef6e61df36e5763950b1be903310b63c0552385c3c63b0f38e85",
+      "paths": [
+        "audioexport/audiobook.py",
+        "audioexport/bundle_inspection.py",
+        "tests/test_audiobook_cache.py",
+        "tests/test_bundle_inspection.py"
+      ],
+      "sha": "3abb02b204291bd420020afdb8ef7aaa3551535c",
+      "short_sha": "3abb02b",
+      "source_ref": "git:3abb02b204291bd420020afdb8ef7aaa3551535c"
+    },
+    {
+      "additions": 232,
+      "deletions": 3,
+      "patch_file": "96598d55330af8e255005b28f12d4b798f129bc9.patch",
+      "patch_sha256": "cba675acead9042e862629cea2b663d55379336d09e39f7ffbbd8a7567d5fc1a",
+      "paths": [
+        "audioexport/audiobook.py",
+        "audioexport/formats.py",
+        "audioexport/mp4cover.py",
+        "audioexport/pipeline.py",
+        "tests/test_audiobook_real.py",
+        "tests/test_cover_and_errors.py"
+      ],
+      "sha": "96598d55330af8e255005b28f12d4b798f129bc9",
+      "short_sha": "96598d5",
+      "source_ref": "git:96598d55330af8e255005b28f12d4b798f129bc9"
+    }
+  ],
+  "git_base_ref": "8da506a30410cb5300866eee49a956165285442a",
+  "git_base_sha": "8da506a30410cb5300866eee49a956165285442a",
+  "git_head_ref": "96598d55330af8e255005b28f12d4b798f129bc9",
+  "git_head_sha": "96598d55330af8e255005b28f12d4b798f129bc9",
+  "git_object_format": "sha1",
+  "include_merges": "nontrivial",
+  "object_type": "git_evidence_manifest",
+  "release_version": "v0.1.9",
+  "schema_version": 1
+}

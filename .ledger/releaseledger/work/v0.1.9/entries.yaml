@@ -1,0 +1,28 @@
+schema: releaseledger.entry-batch.v1
+operation: create
+schema_version: 1
+object_type: release_entry_batch
+release_version: v0.1.9
+git_base_ref: 8da506a30410cb5300866eee49a956165285442a
+git_base_sha: 8da506a30410cb5300866eee49a956165285442a
+git_head_ref: 96598d55330af8e255005b28f12d4b798f129bc9
+git_head_sha: 96598d55330af8e255005b28f12d4b798f129bc9
+git_object_format: sha1
+include_merges: nontrivial
+entries:
+  - kind: fixed
+    summary: Fixed bundle inspection to recognize reusable audiobook exports and identify stale outputs
+    status: accepted
+    source_refs: [git:3abb02b204291bd420020afdb8ef7aaa3551535c]
+    paths: [audioexport/audiobook.py, audioexport/bundle_inspection.py]
+  - kind: fixed
+    summary: Fixed M4A and M4B exports to preserve custom metadata alongside cover artwork
+    status: accepted
+    source_refs: [git:96598d55330af8e255005b28f12d4b798f129bc9]
+    paths:
+      [
+        audioexport/audiobook.py,
+        audioexport/formats.py,
+        audioexport/mp4cover.py,
+        audioexport/pipeline.py,
+      ]

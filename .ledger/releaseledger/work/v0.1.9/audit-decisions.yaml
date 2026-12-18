@@ -1,0 +1,41 @@
+rows:
+  - sha: 1094c514d5c9c54d98cf14450eda6ba4edf17284
+    inspected: true
+    inspected_paths:
+      [
+        .ledger/ledger.toml,
+        .ledger/planledger/.ledger-project.toml,
+        .ledger/planledger/config.toml,
+      ]
+    observed_behavior: Configures external Planledger data storage and planning workshop defaults.
+    public_impact: internal
+    decision: internal
+    notes: Project tooling configuration only.
+  - sha: 3abb02b204291bd420020afdb8ef7aaa3551535c
+    inspected: true
+    inspected_paths:
+      [
+        audioexport/audiobook.py,
+        audioexport/bundle_inspection.py,
+        tests/test_audiobook_cache.py,
+        tests/test_bundle_inspection.py,
+      ]
+    observed_behavior: Bundle inspection uses the same audiobook request identity as export, including muxer options, so completed exports can be recognized as reusable.
+    public_impact: public
+    decision: accepted
+    target_entry_key: cache
+  - sha: 96598d55330af8e255005b28f12d4b798f129bc9
+    inspected: true
+    inspected_paths:
+      [
+        audioexport/audiobook.py,
+        audioexport/formats.py,
+        audioexport/mp4cover.py,
+        audioexport/pipeline.py,
+        tests/test_audiobook_real.py,
+        tests/test_cover_and_errors.py,
+      ]
+    observed_behavior: M4A and M4B exports preserve custom metadata using mdta and restore JPEG or PNG cover art while retaining the M4B brand.
+    public_impact: public
+    decision: accepted
+    target_entry_key: metadata

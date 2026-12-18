@@ -1,0 +1,278 @@
+ audioexport/audiobook.py         | 83 +++++++++++++++++++++++++++++-----------
+ audioexport/bundle_inspection.py | 35 ++++++++---------
+ tests/test_audiobook_cache.py    | 39 ++++++++++++++++++-
+ tests/test_bundle_inspection.py  | 35 ++++++++---------
+ 4 files changed, 129 insertions(+), 63 deletions(-)
+
+diff --git a/audioexport/audiobook.py b/audioexport/audiobook.py
+index 59a2237..1245a66 100644
+--- a/audioexport/audiobook.py
++++ b/audioexport/audiobook.py
+@@ -397,6 +397,52 @@ def _read_explicit_chapters(
+     return _validate_chapter_rows(loaded)
+
+
++def _audiobook_identity_options(
++    *,
++    encoder: Any,
++    bitrate: str,
++    sample_rate: int,
++    channels: int,
++    metadata: Mapping[str, str],
++    resources: Mapping[str, Any],
++    chapter_request: Any,
++) -> dict[str, Any]:
++    spec = FORMATS["m4b"]
++    return {
++        "format": "m4b",
++        "codec": "aac",
++        "encoder": encoder,
++        "muxer": spec.muxer,
++        "muxer_args": list(spec.extra_args),
++        "bitrate": bitrate,
++        "sample_rate": sample_rate,
++        "channels": channels,
++        "metadata": metadata,
++        "resources": dict(resources),
++        "chapter_request": chapter_request,
++    }
++
++
++def _audiobook_request_id(
++    *,
++    sources: Sequence[Mapping[str, Any]],
++    options: Mapping[str, Any],
++    ffmpeg: str,
++    ffprobe: str,
++    producer_version: str,
++) -> str:
++    return _canonical_hash(
++        {
++            "schema": "audioexport.audiobook-request.v1",
++            "sources": sources,
++            "options": options,
++            "ffmpeg": ffmpeg,
++            "ffprobe": ffprobe,
++            "producer_version": producer_version,
++        }
++    )
++
++
+ def _build_unlocked(
+     inputs: Sequence[Path | str | AudiobookTrack] | Path | str | AudiobookTrack,
+     output: Path,
+@@ -572,28 +618,21 @@ def _build_unlocked(
+         }
+         for index, (path, digest) in enumerate(zip(track_paths, source_hashes))
+     ]
+-    options = {
+-        "format": "m4b",
+-        "codec": "aac",
+-        "encoder": encoder,
+-        "muxer": spec.muxer,
+-        "muxer_args": list(spec.extra_args),
+-        "bitrate": rate,
+-        "sample_rate": target_rate,
+-        "channels": target_channels,
+-        "metadata": tags,
+-        "resources": resource_options,
+-        "chapter_request": chapter_request,
+-    }
+-    request_id = _canonical_hash(
+-        {
+-            "schema": "audioexport.audiobook-request.v1",
+-            "sources": source_records,
+-            "options": options,
+-            "ffmpeg": ffmpeg_version,
+-            "ffprobe": ffprobe_version,
+-            "producer_version": producer_version,
+-        }
++    options = _audiobook_identity_options(
++        encoder=encoder,
++        bitrate=rate,
++        sample_rate=target_rate,
++        channels=target_channels,
++        metadata=tags,
++        resources=resource_options,
++        chapter_request=chapter_request,
++    )
++    request_id = _audiobook_request_id(
++        sources=source_records,
++        options=options,
++        ffmpeg=ffmpeg_version,
++        ffprobe=ffprobe_version,
++        producer_version=producer_version,
+     )
+
+     old = _load_audiobook_manifest(sidecar)
+diff --git a/audioexport/bundle_inspection.py b/audioexport/bundle_inspection.py
+index 22a6470..1a134e2 100644
+--- a/audioexport/bundle_inspection.py
++++ b/audioexport/bundle_inspection.py
+@@ -433,39 +433,34 @@ def _inspect_book_cache(
+                     cover_sha = sha256_file(cover_path) if cover_path is not None else None
+                     if cover_path is not None:
+                         cover_kind(cover_path)
+-                    expected_options: dict[str, Any] = {
+-                        "format": "m4b",
+-                        "codec": "aac",
+-                        "encoder": old_options.get("encoder"),
+-                        "bitrate": normalized_bitrate,
+-                        "sample_rate": selected_rate,
+-                        "channels": selected_channels,
+-                        "metadata": audiobook_tags(resolved_metadata),
+-                        "resources": {
++                    expected_options = audiobook._audiobook_identity_options(
++                        encoder=old_options.get("encoder"),
++                        bitrate=normalized_bitrate,
++                        sample_rate=selected_rate,
++                        channels=selected_channels,
++                        metadata=audiobook_tags(resolved_metadata),
++                        resources={
+                             "cover_sha256": cover_sha,
+                             "chapters_file_sha256": None,
+                             "chapters_file_name": None,
+                             "discovered_resources": [],
+                         },
+-                        "chapter_request": {
++                        chapter_request={
+                             "mode": "tracks",
+                             "title_source": "tag",
+                             "titles": [chapter.title for chapter in context.chapters],
+                         },
+-                    }
++                    )
+                     stored_base_options = {
+                         key: value for key, value in old_options.items() if key != "chapters"
+                     }
+                     encoder_ok = expected_options["encoder"] == "aac"
+-                    request_id = _canonical_hash(
+-                        {
+-                            "schema": "audioexport.audiobook-request.v1",
+-                            "sources": source_records,
+-                            "options": expected_options,
+-                            "ffmpeg": old_tools["ffmpeg"],
+-                            "ffprobe": old_tools["ffprobe"],
+-                            "producer_version": producer_version,
+-                        }
++                    request_id = audiobook._audiobook_request_id(
++                        sources=source_records,
++                        options=expected_options,
++                        ffmpeg=old_tools["ffmpeg"],
++                        ffprobe=old_tools["ffprobe"],
++                        producer_version=producer_version,
+                     )
+                     matches = (
+                         encoder_ok
+diff --git a/tests/test_audiobook_cache.py b/tests/test_audiobook_cache.py
+index c8a963a..5ef282f 100644
+--- a/tests/test_audiobook_cache.py
++++ b/tests/test_audiobook_cache.py
+@@ -3,7 +3,12 @@ from __future__ import annotations
+ import subprocess
+ from pathlib import Path
+
+-from audioexport.audiobook import build_audiobook
++from test_book import VARIANT as BOOK_VARIANT
++from test_book import _workspace as book_workspace
++
++from audioexport import book
++from audioexport.audiobook import AudiobookTrack, build_audiobook
++from audioexport.bundle_inspection import inspect_bundle_export
+
+
+ def _write_cover(path: Path, color: str) -> None:
+@@ -93,3 +98,35 @@ def test_cache_identity_tracks_source_options_metadata_cover_and_chapters(
+         chapters_file=chapters_file,
+     )
+     assert not source_changed.reused and source_changed.export_id != chapters_changed.export_id
++
++
++def test_audiobook_export_round_trip_matches_bundle_inspection(
++    tmp_path: Path, have_tools: None
++) -> None:
++    workspace, _ = book_workspace(tmp_path)
++    context = book.resolve_book_export(workspace, variant=BOOK_VARIANT)
++    metadata = book._resolved_metadata(book._read_manifest(context.manifest_path), None, None)
++    tracks = tuple(
++        AudiobookTrack(chapter.path, title=chapter.title) for chapter in context.chapters
++    )
++
++    result = build_audiobook(tracks, context.default_output, metadata=metadata)
++    inspection = inspect_bundle_export(workspace, variant=BOOK_VARIANT)
++
++    assert not result.reused
++    assert inspection.state == "complete"
++    assert inspection.reusable
++    assert inspection.export_identity == result.export_id
++
++    reused = build_audiobook(tracks, context.default_output, metadata=metadata)
++    assert reused.reused
++
++    changed_tracks = (
++        AudiobookTrack(context.chapters[0].path, title="Changed chapter title"),
++        *tracks[1:],
++    )
++    build_audiobook(changed_tracks, context.default_output, metadata=metadata)
++    stale = inspect_bundle_export(workspace, variant=BOOK_VARIANT)
++
++    assert stale.state == "stale"
++    assert not stale.reusable
+diff --git a/tests/test_bundle_inspection.py b/tests/test_bundle_inspection.py
+index 8bd414b..641f2bb 100644
+--- a/tests/test_bundle_inspection.py
++++ b/tests/test_bundle_inspection.py
+@@ -47,38 +47,33 @@ def _book_cache(workspace: Path) -> tuple[Path, Path]:
+         }
+         for chapter in context.chapters
+     ]
+-    request_options = {
+-        "format": "m4b",
+-        "codec": "aac",
+-        "encoder": "aac",
+-        "bitrate": "192k",
+-        "sample_rate": 8000,
+-        "channels": 1,
+-        "metadata": audiobook_tags(
++    request_options = audiobook._audiobook_identity_options(
++        encoder="aac",
++        bitrate="192k",
++        sample_rate=8000,
++        channels=1,
++        metadata=audiobook_tags(
+             book._resolved_metadata(book._read_manifest(context.manifest_path), None, None)
+         ),
+-        "resources": {
++        resources={
+             "cover_sha256": None,
+             "chapters_file_sha256": None,
+             "chapters_file_name": None,
+             "discovered_resources": [],
+         },
+-        "chapter_request": {
++        chapter_request={
+             "mode": "tracks",
+             "title_source": "tag",
+             "titles": [chapter.title for chapter in context.chapters],
+         },
+-    }
++    )
+     producer_version = audiobook._producer_version()
+-    request_id = pipeline._canonical_hash(
+-        {
+-            "schema": "audioexport.audiobook-request.v1",
+-            "sources": source_records,
+-            "options": request_options,
+-            "ffmpeg": old_tools["ffmpeg"],
+-            "ffprobe": old_tools["ffprobe"],
+-            "producer_version": producer_version,
+-        }
++    request_id = audiobook._audiobook_request_id(
++        sources=source_records,
++        options=request_options,
++        ffmpeg=old_tools["ffmpeg"],
++        ffprobe=old_tools["ffprobe"],
++        producer_version=producer_version,
+     )
+     durations = [100] * len(context.chapters)
+     chapter_rows = [

@@ -1,0 +1,49 @@
+ .ledger/ledger.toml                     |  4 ++++
+ .ledger/planledger/.ledger-project.toml |  6 ++++++
+ .ledger/planledger/config.toml          | 14 ++++++++++++++
+ 3 files changed, 24 insertions(+)
+
+diff --git a/.ledger/ledger.toml b/.ledger/ledger.toml
+index 5681b51..e66e4e7 100644
+--- a/.ledger/ledger.toml
++++ b/.ledger/ledger.toml
+@@ -28,3 +28,7 @@ storage = "project"
+
+ [ledgers.documentledger.mounts.artifacts]
+ storage = "cache"
++
++[ledgers.planledger.mounts.data]
++storage = "external"
++root = "../ledger"
+diff --git a/.ledger/planledger/.ledger-project.toml b/.ledger/planledger/.ledger-project.toml
+new file mode 100644
+index 0000000..6afe16d
+--- /dev/null
++++ b/.ledger/planledger/.ledger-project.toml
+@@ -0,0 +1,6 @@
++schema_version = 1
++layout_version = 3
++project_uuid = "e9a6ddb3-c595-40b8-ad80-714ee80fe7b0"
++tool = "planledger"
++mount = "config"
++storage = "project"
+diff --git a/.ledger/planledger/config.toml b/.ledger/planledger/config.toml
+new file mode 100644
+index 0000000..182bd9e
+--- /dev/null
++++ b/.ledger/planledger/config.toml
+@@ -0,0 +1,14 @@
++config_version = 1
++
++[ledger]
++code = "pl"
++name = "planledger"
++
++[prompt_profiles.planning_workshop]
++enabled = true
++activation = "always"
++question_policy = "ask_one_at_a_time"
++codebase_first = true
++include_recommended_answer = true
++max_required_questions = 10
++required_question_topics = ["scope", "tests", "rollback", "risks"]

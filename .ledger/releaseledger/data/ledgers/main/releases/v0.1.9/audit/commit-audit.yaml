@@ -1,0 +1,95 @@
+schema_version: 1
+object_type: commit_audit_sheet
+versioning:
+  schema_version: 1
+  revision: 3
+release_version: v0.1.9
+git_base_ref: v0.1.8
+git_base_sha: 8da506a30410cb5300866eee49a956165285442a
+git_head_ref: HEAD
+git_head_sha: 96598d55330af8e255005b28f12d4b798f129bc9
+git_range: 8da506a30410cb5300866eee49a956165285442a..96598d55330af8e255005b28f12d4b798f129bc9
+commit_count: 3
+rows:
+  - sha: 1094c514d5c9c54d98cf14450eda6ba4edf17284
+    source_ref: git:1094c514d5c9c54d98cf14450eda6ba4edf17284
+    short_sha: 1094c51
+    changed_paths:
+      - .ledger/ledger.toml
+      - .ledger/planledger/.ledger-project.toml
+      - .ledger/planledger/config.toml
+    stats:
+      files_changed: 3
+      insertions: 24
+      deletions: 0
+    inspected: true
+    inspected_paths:
+      - .ledger/ledger.toml
+      - .ledger/planledger/.ledger-project.toml
+      - .ledger/planledger/config.toml
+    observed_behavior:
+      Configures external Planledger data storage and planning workshop
+      defaults.
+    public_impact: internal
+    decision: internal
+    stale: false
+    evidence_subject: "feat: migrate ledger"
+    notes: Project tooling configuration only.
+  - sha: 3abb02b204291bd420020afdb8ef7aaa3551535c
+    source_ref: git:3abb02b204291bd420020afdb8ef7aaa3551535c
+    short_sha: 3abb02b
+    changed_paths:
+      - audioexport/audiobook.py
+      - audioexport/bundle_inspection.py
+      - tests/test_audiobook_cache.py
+      - tests/test_bundle_inspection.py
+    stats:
+      files_changed: 4
+      insertions: 129
+      deletions: 63
+    inspected: true
+    inspected_paths:
+      - audioexport/audiobook.py
+      - audioexport/bundle_inspection.py
+      - tests/test_audiobook_cache.py
+      - tests/test_bundle_inspection.py
+    observed_behavior:
+      Bundle inspection uses the same audiobook request identity as
+      export, including muxer options, so completed exports can be recognized as reusable.
+    public_impact: public
+    decision: accepted
+    stale: false
+    evidence_subject: "feat: fix audio book export"
+    target_entry_key: cache
+    target_entry_id: entry-0001
+  - sha: 96598d55330af8e255005b28f12d4b798f129bc9
+    source_ref: git:96598d55330af8e255005b28f12d4b798f129bc9
+    short_sha: 96598d5
+    changed_paths:
+      - audioexport/audiobook.py
+      - audioexport/formats.py
+      - audioexport/mp4cover.py
+      - audioexport/pipeline.py
+      - tests/test_audiobook_real.py
+      - tests/test_cover_and_errors.py
+    stats:
+      files_changed: 6
+      insertions: 232
+      deletions: 3
+    inspected: true
+    inspected_paths:
+      - audioexport/audiobook.py
+      - audioexport/formats.py
+      - audioexport/mp4cover.py
+      - audioexport/pipeline.py
+      - tests/test_audiobook_real.py
+      - tests/test_cover_and_errors.py
+    observed_behavior:
+      M4A and M4B exports preserve custom metadata using mdta and restore
+      JPEG or PNG cover art while retaining the M4B brand.
+    public_impact: public
+    decision: accepted
+    stale: false
+    evidence_subject: "feat: fix metadata"
+    target_entry_key: metadata
+    target_entry_id: entry-0002
