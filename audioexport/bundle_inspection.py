@@ -433,39 +433,34 @@ def _inspect_book_cache(
                     cover_sha = sha256_file(cover_path) if cover_path is not None else None
                     if cover_path is not None:
                         cover_kind(cover_path)
-                    expected_options: dict[str, Any] = {
-                        "format": "m4b",
-                        "codec": "aac",
-                        "encoder": old_options.get("encoder"),
-                        "bitrate": normalized_bitrate,
-                        "sample_rate": selected_rate,
-                        "channels": selected_channels,
-                        "metadata": audiobook_tags(resolved_metadata),
-                        "resources": {
+                    expected_options = audiobook._audiobook_identity_options(
+                        encoder=old_options.get("encoder"),
+                        bitrate=normalized_bitrate,
+                        sample_rate=selected_rate,
+                        channels=selected_channels,
+                        metadata=audiobook_tags(resolved_metadata),
+                        resources={
                             "cover_sha256": cover_sha,
                             "chapters_file_sha256": None,
                             "chapters_file_name": None,
                             "discovered_resources": [],
                         },
-                        "chapter_request": {
+                        chapter_request={
                             "mode": "tracks",
                             "title_source": "tag",
                             "titles": [chapter.title for chapter in context.chapters],
                         },
-                    }
+                    )
                     stored_base_options = {
                         key: value for key, value in old_options.items() if key != "chapters"
                     }
                     encoder_ok = expected_options["encoder"] == "aac"
-                    request_id = _canonical_hash(
-                        {
-                            "schema": "audioexport.audiobook-request.v1",
-                            "sources": source_records,
-                            "options": expected_options,
-                            "ffmpeg": old_tools["ffmpeg"],
-                            "ffprobe": old_tools["ffprobe"],
-                            "producer_version": producer_version,
-                        }
+                    request_id = audiobook._audiobook_request_id(
+                        sources=source_records,
+                        options=expected_options,
+                        ffmpeg=old_tools["ffmpeg"],
+                        ffprobe=old_tools["ffprobe"],
+                        producer_version=producer_version,
                     )
                     matches = (
                         encoder_ok

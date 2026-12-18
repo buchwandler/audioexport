@@ -47,38 +47,33 @@ def _book_cache(workspace: Path) -> tuple[Path, Path]:
         }
         for chapter in context.chapters
     ]
-    request_options = {
-        "format": "m4b",
-        "codec": "aac",
-        "encoder": "aac",
-        "bitrate": "192k",
-        "sample_rate": 8000,
-        "channels": 1,
-        "metadata": audiobook_tags(
+    request_options = audiobook._audiobook_identity_options(
+        encoder="aac",
+        bitrate="192k",
+        sample_rate=8000,
+        channels=1,
+        metadata=audiobook_tags(
             book._resolved_metadata(book._read_manifest(context.manifest_path), None, None)
         ),
-        "resources": {
+        resources={
             "cover_sha256": None,
             "chapters_file_sha256": None,
             "chapters_file_name": None,
             "discovered_resources": [],
         },
-        "chapter_request": {
+        chapter_request={
             "mode": "tracks",
             "title_source": "tag",
             "titles": [chapter.title for chapter in context.chapters],
         },
-    }
+    )
     producer_version = audiobook._producer_version()
-    request_id = pipeline._canonical_hash(
-        {
-            "schema": "audioexport.audiobook-request.v1",
-            "sources": source_records,
-            "options": request_options,
-            "ffmpeg": old_tools["ffmpeg"],
-            "ffprobe": old_tools["ffprobe"],
-            "producer_version": producer_version,
-        }
+    request_id = audiobook._audiobook_request_id(
+        sources=source_records,
+        options=request_options,
+        ffmpeg=old_tools["ffmpeg"],
+        ffprobe=old_tools["ffprobe"],
+        producer_version=producer_version,
     )
     durations = [100] * len(context.chapters)
     chapter_rows = [

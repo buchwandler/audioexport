@@ -397,6 +397,52 @@ def _read_explicit_chapters(
     return _validate_chapter_rows(loaded)
 
 
+def _audiobook_identity_options(
+    *,
+    encoder: Any,
+    bitrate: str,
+    sample_rate: int,
+    channels: int,
+    metadata: Mapping[str, str],
+    resources: Mapping[str, Any],
+    chapter_request: Any,
+) -> dict[str, Any]:
+    spec = FORMATS["m4b"]
+    return {
+        "format": "m4b",
+        "codec": "aac",
+        "encoder": encoder,
+        "muxer": spec.muxer,
+        "muxer_args": list(spec.extra_args),
+        "bitrate": bitrate,
+        "sample_rate": sample_rate,
+        "channels": channels,
+        "metadata": metadata,
+        "resources": dict(resources),
+        "chapter_request": chapter_request,
+    }
+
+
+def _audiobook_request_id(
+    *,
+    sources: Sequence[Mapping[str, Any]],
+    options: Mapping[str, Any],
+    ffmpeg: str,
+    ffprobe: str,
+    producer_version: str,
+) -> str:
+    return _canonical_hash(
+        {
+            "schema": "audioexport.audiobook-request.v1",
+            "sources": sources,
+            "options": options,
+            "ffmpeg": ffmpeg,
+            "ffprobe": ffprobe,
+            "producer_version": producer_version,
+        }
+    )
+
+
 def _build_unlocked(
     inputs: Sequence[Path | str | AudiobookTrack] | Path | str | AudiobookTrack,
     output: Path,
@@ -572,28 +618,21 @@ def _build_unlocked(
         }
         for index, (path, digest) in enumerate(zip(track_paths, source_hashes))
     ]
-    options = {
-        "format": "m4b",
-        "codec": "aac",
-        "encoder": encoder,
-        "muxer": spec.muxer,
-        "muxer_args": list(spec.extra_args),
-        "bitrate": rate,
-        "sample_rate": target_rate,
-        "channels": target_channels,
-        "metadata": tags,
-        "resources": resource_options,
-        "chapter_request": chapter_request,
-    }
-    request_id = _canonical_hash(
-        {
-            "schema": "audioexport.audiobook-request.v1",
-            "sources": source_records,
-            "options": options,
-            "ffmpeg": ffmpeg_version,
-            "ffprobe": ffprobe_version,
-            "producer_version": producer_version,
-        }
+    options = _audiobook_identity_options(
+        encoder=encoder,
+        bitrate=rate,
+        sample_rate=target_rate,
+        channels=target_channels,
+        metadata=tags,
+        resources=resource_options,
+        chapter_request=chapter_request,
+    )
+    request_id = _audiobook_request_id(
+        sources=source_records,
+        options=options,
+        ffmpeg=ffmpeg_version,
+        ffprobe=ffprobe_version,
+        producer_version=producer_version,
     )
 
     old = _load_audiobook_manifest(sidecar)
