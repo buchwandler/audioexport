@@ -414,6 +414,7 @@ def _inspect_book_cache(
                     if profile is not None and selected_bitrate is None:
                         selected_bitrate = profile.audio.bitrate
                     normalized_bitrate = normalize_bitrate(selected_bitrate, "m4b")
+                    assert normalized_bitrate is not None
                     selected_cover = (
                         Path(cover).expanduser()
                         if cover is not None
