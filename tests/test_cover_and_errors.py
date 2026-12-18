@@ -37,9 +37,12 @@ def test_real_cover_art(
     )
     assert result.returncode == 0, result.stderr
     target = tmp_path / ("encoded." + fmt)
-    export = encode(wav, target, cover=cover)
+    metadata = {"narrator": "AV_brody"} if fmt in {"m4a", "m4b"} else None
+    export = encode(wav, target, cover=cover, metadata=metadata)
     assert export.path.is_file()
     info = probe(target)
+    if fmt in {"m4a", "m4b"}:
+        assert info["format"]["tags"]["narrator"] == "AV_brody"
     assert any(
         s.get("disposition", {}).get("attached_pic") == 1
         for s in info["streams"]

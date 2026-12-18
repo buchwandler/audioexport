@@ -21,6 +21,7 @@ from .errors import EncodingError, InvalidExportError, VerificationError
 from .fftools import encoder_for_format, executable, probe, run, version
 from .formats import EXPECTED_CODECS, FORMATS, encoder_options, normalize_bitrate, normalize_format
 from .metadata import iso639_2_language_code
+from .mp4cover import restore_mdta_cover
 from .preflight import preflight_profile
 from .profile import load_profile
 from .validation import cover_kind as _cover_kind
@@ -557,6 +558,8 @@ def _encode_unlocked(
                 command.extend(["-metadata", f"{key}={value}"])
         command.extend([*spec.extra_args, "-f", spec.muxer, str(temporary)])
         run(command)
+        if artwork is not None and fmt in {"m4a", "m4b"}:
+            restore_mdta_cover(temporary, artwork)
         info = _verify_output(
             temporary,
             fmt=fmt,

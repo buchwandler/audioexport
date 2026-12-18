@@ -4,6 +4,7 @@ import json
 import subprocess
 from pathlib import Path
 
+from audioexport import encode
 from audioexport.audiobook import AudiobookTrack, build_audiobook
 from audioexport.fftools import probe
 
@@ -129,3 +130,58 @@ def test_m4b_publisher_metadata_may_be_omitted_by_muxer(
     reused = build_audiobook([AudiobookTrack(wav, title="Part One")], output, metadata=metadata)
     assert reused.reused
     assert reused.export_id == result.export_id
+
+
+def test_m4b_custom_metadata_round_trips(tmp_path: Path, wav: Path, have_tools: None) -> None:
+    output = tmp_path / "metadata.m4b"
+    metadata = {
+        "title": "The Example Book",
+        "author": "A. Author",
+        "narrator": "AV_brody",
+        "series": "The Example Series",
+        "series_index": "2.5",
+        "publisher": "Example Press",
+        "language": "en-US",
+    }
+
+    result = build_audiobook([AudiobookTrack(wav, title="Part One")], output, metadata=metadata)
+
+    assert result.path.is_file()
+    info = probe(result.path)
+    tags = {key.lower(): value for key, value in info["format"].get("tags", {}).items()}
+    assert tags["title"] == "The Example Book"
+    assert tags["artist"] == "A. Author"
+    assert tags["narrator"] == "AV_brody"
+    assert tags["series"] == "The Example Series"
+    assert tags["series_index"] == "2.5"
+    assert tags["publisher"] == "Example Press"
+    assert tags["major_brand"] == "M4B "
+    audio = next(stream for stream in info["streams"] if stream.get("codec_type") == "audio")
+    assert audio["tags"]["language"] == "eng"
+
+
+def test_m4a_custom_metadata_round_trips(tmp_path: Path, wav: Path, have_tools: None) -> None:
+    output = tmp_path / "metadata.m4a"
+    metadata = {
+        "title": "The Example Book",
+        "artist": "A. Author",
+        "narrator": "AV_brody",
+        "series": "The Example Series",
+        "series_index": "2.5",
+        "publisher": "Example Press",
+        "language": "en-US",
+    }
+
+    result = encode(wav, output, format="m4a", metadata=metadata)
+
+    assert result.path.is_file()
+    info = probe(result.path)
+    tags = {key.lower(): value for key, value in info["format"].get("tags", {}).items()}
+    assert tags["title"] == "The Example Book"
+    assert tags["artist"] == "A. Author"
+    assert tags["narrator"] == "AV_brody"
+    assert tags["series"] == "The Example Series"
+    assert tags["series_index"] == "2.5"
+    assert tags["publisher"] == "Example Press"
+    audio = next(stream for stream in info["streams"] if stream.get("codec_type") == "audio")
+    assert audio["tags"]["language"] == "eng"

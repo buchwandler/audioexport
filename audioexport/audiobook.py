@@ -24,6 +24,7 @@ from .fftools import encoder_for_format, executable, probe, run, version
 from .formats import EXPECTED_CODECS, FORMATS, encoder_options, normalize_bitrate
 from .inputs import discover_audio_inputs, source_title
 from .metadata import AudiobookMetadata, audiobook_tags, iso639_2_language_code
+from .mp4cover import restore_mdta_cover
 from .pipeline import (
     _canonical_hash,
     _commit_export,
@@ -757,6 +758,8 @@ def _build_unlocked(
                 f"could not mux final audiobook: {exc}", code="audioexport.audiobook_mux_failed"
             ) from exc
 
+        if cover_path is not None:
+            restore_mdta_cover(final_temp, cover_path)
         final_info = _verify_output(
             final_temp,
             fmt="m4b",

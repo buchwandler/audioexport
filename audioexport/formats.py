@@ -22,13 +22,20 @@ FORMATS: dict[str, FormatSpec] = {
     "wav": FormatSpec(".wav", "pcm_s16le", "wav"),
     "flac": FormatSpec(".flac", "flac", "flac"),
     "mp3": FormatSpec(".mp3", "libmp3lame", "mp3", "192k", ("-id3v2_version", "3")),
-    "m4a": FormatSpec(".m4a", "aac", "ipod", "192k", ("-movflags", "+faststart")),
+    "m4a": FormatSpec(".m4a", "aac", "ipod", "192k", ("-movflags", "+faststart+use_metadata_tags")),
     "m4b": FormatSpec(
         ".m4b",
         "aac",
         "ipod",
         "192k",
-        ("-movflags", "+faststart", "-brand", "M4B "),
+        (
+            "-movflags",
+            "+faststart+use_metadata_tags",
+            "-brand",
+            "M4B ",
+            "-metadata",
+            "major_brand=",
+        ),
     ),
     # Some packaged FFmpeg builds omit the optional libvorbis encoder but
     # retain FFmpeg's native Vorbis encoder.
