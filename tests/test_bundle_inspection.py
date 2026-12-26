@@ -229,6 +229,69 @@ def test_book_export_inspection_matches_identity_and_detects_option_drift(
     assert _snapshot(workspace) == before
 
 
+def test_document_export_receipt_survives_pruned_compose_wav(tmp_path: Path) -> None:
+    workspace, source, _ = document_workspace(tmp_path)
+    output, _ = _document_cache(workspace)
+    source.unlink()
+
+    inspection = inspect_bundle_export(
+        workspace,
+        variant=DOCUMENT_VARIANT,
+        format="mp3",
+        verify_composed_inputs=False,
+    )
+    strict = inspect_bundle_export(workspace, variant=DOCUMENT_VARIANT, format="mp3")
+    changed_settings = inspect_bundle_export(
+        workspace,
+        variant=DOCUMENT_VARIANT,
+        format="mp3",
+        metadata={"title": "Changed"},
+        verify_composed_inputs=False,
+    )
+
+    assert inspection.state == "complete"
+    assert inspection.reusable
+    assert inspection.output == output
+    assert strict.state == "error"
+    assert changed_settings.state == "stale"
+    output.write_bytes(b"modified final output")
+    changed_output = inspect_bundle_export(
+        workspace,
+        variant=DOCUMENT_VARIANT,
+        format="mp3",
+        verify_composed_inputs=False,
+    )
+    assert changed_output.state == "stale"
+    assert not changed_output.reusable
+
+
+def test_book_export_receipt_survives_pruned_compose_wavs(tmp_path: Path) -> None:
+    workspace, _ = book_workspace(tmp_path)
+    context = resolve_book_export(workspace, variant=BOOK_VARIANT)
+    _book_cache(workspace)
+    for chapter in context.chapters:
+        chapter.path.unlink()
+
+    inspection = inspect_bundle_export(
+        workspace,
+        variant=BOOK_VARIANT,
+        verify_composed_inputs=False,
+    )
+    strict = inspect_bundle_export(workspace, variant=BOOK_VARIANT)
+    changed_settings = inspect_bundle_export(
+        workspace,
+        variant=BOOK_VARIANT,
+        bitrate="128k",
+        verify_composed_inputs=False,
+    )
+
+    assert inspection.state == "complete"
+    assert inspection.reusable
+    assert strict.state == "error"
+    assert changed_settings.state == "stale"
+    assert all(not chapter.path.exists() for chapter in context.chapters)
+
+
 def test_export_inspection_rejects_replacement_through_sidecar_symlink(
     tmp_path: Path,
 ) -> None:

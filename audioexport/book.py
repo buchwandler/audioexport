@@ -218,9 +218,17 @@ def _report_root(workspace: Path, audiocompose_root: str | Path | None) -> Path:
     )
 
 
-def _safe_report_file(variant_dir: Path, reported: Any) -> Path:
+def _safe_report_file(
+    variant_dir: Path,
+    reported: Any,
+    *,
+    allow_missing: bool = False,
+) -> Path:
     return _workspace.safe_report_file(
-        variant_dir, reported, error_code="audioexport.book_compose_output_invalid"
+        variant_dir,
+        reported,
+        error_code="audioexport.book_compose_output_invalid",
+        allow_missing=allow_missing,
     )
 
 
@@ -368,6 +376,7 @@ def resolve_book_export(
     chapters: str = "all",
     audiocompose_root: str | Path | None = None,
     output_root: str | Path | None = None,
+    verify_composed_audio: bool = True,
 ) -> BookExportContext:
     """Resolve and verify selected composed chapters from a SSMD bundle workspace.
 
@@ -443,14 +452,25 @@ def resolve_book_export(
                 f"compose item {chapter['id']} has an invalid sha256",
                 code="audioexport.book_compose_report_invalid",
             )
-        path = _safe_report_file(resolved_variant, item.get("output"))
-        actual_hash = _sha256(path)
-        if actual_hash.casefold() != expected_hash.casefold():
-            raise VerificationError(
-                f"composed WAV checksum does not match the report: {path}",
-                code="audioexport.book_compose_hash_mismatch",
+        expected_hash = expected_hash.casefold()
+        path = _safe_report_file(
+            resolved_variant, item.get("output"), allow_missing=not verify_composed_audio
+        )
+        if path.exists():
+            actual_hash = _sha256(path)
+            if actual_hash.casefold() != expected_hash.casefold():
+                raise VerificationError(
+                    f"composed WAV checksum does not match the report: {path}",
+                    code="audioexport.book_compose_hash_mismatch",
+                )
+            rate, channels, frames, duration = _verify_wav(path, item)
+        else:
+            actual_hash = expected_hash
+            rate, channels, frames, duration = _workspace.reported_wav_geometry(
+                item,
+                report_code="audioexport.book_compose_report_invalid",
+                item_label=f"compose chapter {chapter['id']}",
             )
-        rate, channels, frames, duration = _verify_wav(path, item)
         composed.append(
             ComposedChapter(
                 id=chapter["id"],

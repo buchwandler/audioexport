@@ -74,6 +74,7 @@ def safe_report_file(
     reported: Any,
     *,
     error_code: str,
+    allow_missing: bool = False,
 ) -> Path:
     """Resolve a regular report-declared file without traversal or symlink hops."""
     if not isinstance(reported, str) or not reported or "\x00" in reported or "\\" in reported:
@@ -101,7 +102,7 @@ def safe_report_file(
                 raise VerificationError(
                     "compose report output must not traverse symlinks", code=error_code
                 )
-        resolved = candidate.resolve(strict=True)
+        resolved = candidate.resolve(strict=not allow_missing)
     except VerificationError:
         raise
     except (OSError, RuntimeError) as exc:
@@ -115,6 +116,12 @@ def safe_report_file(
         )
     try:
         mode = resolved.lstat().st_mode
+    except FileNotFoundError as exc:
+        if allow_missing:
+            return resolved
+        raise VerificationError(
+            f"compose report output is unavailable: {reported}", code=error_code
+        ) from exc
     except OSError as exc:
         raise VerificationError(
             f"compose report output is unavailable: {reported}", code=error_code
@@ -144,15 +151,12 @@ def _positive_int(value: Any, field: str, *, error_code: str) -> int:
     return value
 
 
-def verify_reported_wav(
-    path: Path,
+def reported_wav_geometry(
     report: Mapping[str, Any],
     *,
     report_code: str,
-    geometry_code: str,
     item_label: str = "compose item",
 ) -> tuple[int, int, int, float]:
-    """Verify a WAV header against report geometry using the established tolerance."""
     expected_rate = _positive_int(
         report.get("sample_rate"), f"{item_label} sample_rate", error_code=report_code
     )
@@ -173,6 +177,23 @@ def verify_reported_wav(
             f"{item_label} duration_seconds must be a positive finite number",
             code=report_code,
         )
+    return expected_rate, expected_channels, expected_frames, float(duration)
+
+
+def verify_reported_wav(
+    path: Path,
+    report: Mapping[str, Any],
+    *,
+    report_code: str,
+    geometry_code: str,
+    item_label: str = "compose item",
+) -> tuple[int, int, int, float]:
+    """Verify a WAV header against report geometry using the established tolerance."""
+    expected_rate, expected_channels, expected_frames, duration = reported_wav_geometry(
+        report,
+        report_code=report_code,
+        item_label=item_label,
+    )
     complete_audio = True
     try:
         with wave.open(str(path), "rb") as source:

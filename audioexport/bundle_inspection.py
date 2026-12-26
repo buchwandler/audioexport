@@ -203,6 +203,8 @@ def _inspect_document_cache(
     output: Path,
     source: Path,
     fmt: str,
+    source_sha256: str,
+    verify_composed_inputs: bool,
     bitrate: str | int | None,
     metadata: Mapping[str, str] | None,
     cover: str | Path | None,
@@ -230,7 +232,7 @@ def _inspect_document_cache(
         old_tools = _tool_versions(payload)
         old_source_sha = payload.get("source_sha256")
         try:
-            source_sha = sha256_file(source)
+            source_sha = sha256_file(source) if verify_composed_inputs else source_sha256
             fmt = normalize_format(fmt)
             normalized_bitrate = normalize_bitrate(bitrate, fmt)
             tags = validate_metadata(metadata)
@@ -328,6 +330,7 @@ def _inspect_book_cache(
     bundle: Path,
     variant: str,
     context: book.BookExportContext,
+    verify_composed_inputs: bool,
     output: Path,
     profile: AudiobookProfile | None,
     resolved_metadata: AudiobookMetadata,
@@ -372,7 +375,7 @@ def _inspect_book_cache(
                     if not isinstance(old_source, Mapping):
                         hashes_match = False
                         break
-                    digest = sha256_file(chapter.path)
+                    digest = sha256_file(chapter.path) if verify_composed_inputs else chapter.sha256
                     if (
                         old_source.get("name") != chapter.path.name
                         or old_source.get("sha256") != digest
@@ -395,7 +398,14 @@ def _inspect_book_cache(
                         }
                     )
                 if hashes_match:
-                    source_rate, source_channels = _read_wav_properties(context.chapters[0].path)
+                    source_rate, source_channels = (
+                        _read_wav_properties(context.chapters[0].path)
+                        if verify_composed_inputs
+                        else (
+                            context.chapters[0].sample_rate,
+                            context.chapters[0].channels,
+                        )
+                    )
                     selected_rate = (
                         sample_rate
                         if sample_rate is not None
@@ -501,12 +511,16 @@ def inspect_bundle_export(
     output_root: str | Path | None = None,
     ffmpeg: str | Path | None = None,
     ffprobe: str | Path | None = None,
+    verify_composed_inputs: bool = True,
 ) -> BundleExportInspection:
     """Inspect a bundle export request without launching FFmpeg/FFprobe or writing files.
 
     Recorded tool versions participate in cache identity. To keep inspection strictly
     read-only with respect to external processes, those versions are taken from an
     intact AudioExport manifest rather than queried from the current executables.
+    Pass ``verify_composed_inputs=False`` only after the owner confirms the missing WAVs
+    were intentionally pruned. The compose report still supplies all input identities,
+    while the final export and its receipt remain independently checksum-verified.
     """
     del ffmpeg, ffprobe  # Accepted for parity with export_bundle; never executed here.
     try:
@@ -531,6 +545,7 @@ def inspect_bundle_export(
                 chapters=chapters,
                 audiocompose_root=audiocompose_root,
                 output_root=output_root,
+                verify_composed_audio=verify_composed_inputs,
             )
             audiobook_profile = load_audiobook_profile(profile) if profile is not None else None
             book_manifest = book._read_manifest(book_context.manifest_path)
@@ -601,6 +616,7 @@ def inspect_bundle_export(
                 bundle=identity.root,
                 variant=variant,
                 context=book_context,
+                verify_composed_inputs=verify_composed_inputs,
                 output=destination,
                 profile=audiobook_profile,
                 resolved_metadata=resolved_metadata,
@@ -619,6 +635,7 @@ def inspect_bundle_export(
             variant=variant,
             audiocompose_root=audiocompose_root,
             output_root=output_root,
+            verify_composed_audio=verify_composed_inputs,
         )
         if format is not None:
             selected_format = normalize_format(format)
@@ -670,6 +687,8 @@ def inspect_bundle_export(
             variant=variant,
             output=destination,
             source=document_context.document.path,
+            source_sha256=document_context.document.sha256,
+            verify_composed_inputs=verify_composed_inputs,
             fmt=selected_format,
             bitrate=bitrate,
             metadata=normalized_metadata,

@@ -2,6 +2,10 @@
 
 ## [v0.1.9] - Unreleased
 
+### Changed
+
+- Changed final receipt verification to support authorized intermediate pruning
+
 ### Fixed
 
 - Fixed bundle inspection to recognize reusable audiobook exports and identify stale outputs

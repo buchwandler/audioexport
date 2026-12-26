@@ -18,6 +18,7 @@ else:  # pragma: no cover - Python 3.10
 
 from ._workspace import (
     path_is_within,
+    reported_wav_geometry,
     resolve_stage_root,
     safe_report_file,
     safe_variant,
@@ -331,11 +332,17 @@ def _document_output_geometry(report: Mapping[str, Any]) -> Mapping[str, Any]:
     return geometry
 
 
-def _verified_document(variant_dir: Path, report: Mapping[str, Any]) -> ComposedDocument:
+def _verified_document(
+    variant_dir: Path,
+    report: Mapping[str, Any],
+    *,
+    verify_audio: bool = True,
+) -> ComposedDocument:
     source = safe_report_file(
         variant_dir,
         report.get("output"),
         error_code="audioexport.document_compose_output_invalid",
+        allow_missing=not verify_audio,
     )
     if source.name != f"{_DOCUMENT_ID}.wav":
         raise VerificationError(
@@ -343,20 +350,28 @@ def _verified_document(variant_dir: Path, report: Mapping[str, Any]) -> Composed
             code="audioexport.document_compose_output_invalid",
         )
     geometry = _document_output_geometry(report)
-    actual_sha256 = sha256_file(source, error_code="audioexport.document_compose_hash_mismatch")
     expected_sha256 = _reported_sha256(geometry.get("sha256"))
-    if actual_sha256.casefold() != expected_sha256.casefold():
-        raise VerificationError(
-            f"composed document checksum does not match the report: {source}",
-            code="audioexport.document_compose_hash_mismatch",
+    if source.exists():
+        actual_sha256 = sha256_file(source, error_code="audioexport.document_compose_hash_mismatch")
+        if actual_sha256.casefold() != expected_sha256.casefold():
+            raise VerificationError(
+                f"composed document checksum does not match the report: {source}",
+                code="audioexport.document_compose_hash_mismatch",
+            )
+        rate, channels, frames, duration = verify_reported_wav(
+            source,
+            geometry,
+            report_code="audioexport.document_compose_report_invalid",
+            geometry_code="audioexport.document_compose_geometry_mismatch",
+            item_label="document compose report output_geometry",
         )
-    rate, channels, frames, duration = verify_reported_wav(
-        source,
-        geometry,
-        report_code="audioexport.document_compose_report_invalid",
-        geometry_code="audioexport.document_compose_geometry_mismatch",
-        item_label="document compose report output_geometry",
-    )
+    else:
+        actual_sha256 = expected_sha256
+        rate, channels, frames, duration = reported_wav_geometry(
+            geometry,
+            report_code="audioexport.document_compose_report_invalid",
+            item_label="document compose report output_geometry",
+        )
     return ComposedDocument(
         id=_DOCUMENT_ID,
         path=source,
@@ -380,6 +395,7 @@ def resolve_document_export(
     variant: str,
     audiocompose_root: str | Path | None = None,
     output_root: str | Path | None = None,
+    verify_composed_audio: bool = True,
 ) -> DocumentExportContext:
     """Resolve and verify the immediate AudioCompose handoff, without writing files."""
     safe = safe_variant(variant, error_code="audioexport.document_variant_invalid")
@@ -396,7 +412,7 @@ def resolve_document_export(
     variant_dir = _variant_directory(compose_root, safe)
     report_path = variant_dir / "compose-report.toml"
     report = _read_compose_report(report_path, safe)
-    composed = _verified_document(variant_dir, report)
+    composed = _verified_document(variant_dir, report, verify_audio=verify_composed_audio)
     selected_output_root = (
         Path(output_root).expanduser() if output_root is not None else workspace / "audioexport"
     )

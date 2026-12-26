@@ -33,7 +33,7 @@ from .errors import (
 from .fftools import doctor, probe
 from .formats import FORMATS, normalize_bitrate
 from .metadata import AudiobookMetadata
-from .pipeline import ExportResult, encode, run_profile
+from .pipeline import ExportResult, encode, exclusive_export_lock, run_profile
 from .preflight import preflight_profile
 from .profile import ExportProfile, OutputSpec, ResolvedOutput, load_profile, resolve_output
 from .variants import BundleVariantInfo, BundleVariantsResult, list_bundle_variants
@@ -75,6 +75,7 @@ __all__ = [
     "build_audiobook",
     "doctor",
     "encode",
+    "exclusive_export_lock",
     "export_book",
     "export_bundle",
     "export_bundle_all",

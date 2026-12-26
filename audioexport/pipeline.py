@@ -119,6 +119,13 @@ def _output_lock(output: Path) -> Iterator[None]:
         lock_path.unlink(missing_ok=True)
 
 
+@contextmanager
+def exclusive_export_lock(output: str | Path) -> Iterator[None]:
+    """Hold the same per-output lock used by export writers."""
+    with _output_lock(Path(output).expanduser().absolute()):
+        yield
+
+
 def _write_json_temp(path: Path, payload: Mapping[str, Any]) -> Path:
     data = json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
     fd, name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
