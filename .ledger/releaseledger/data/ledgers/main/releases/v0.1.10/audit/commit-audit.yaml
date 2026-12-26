@@ -1,0 +1,56 @@
+schema_version: 1
+object_type: commit_audit_sheet
+versioning:
+  schema_version: 1
+  revision: 3
+release_version: v0.1.10
+git_base_ref: v0.1.9
+git_base_sha: f4cc0b0be1269c31f71fb5ea7f875aec669abee4
+git_head_ref: HEAD
+git_head_sha: 50a57389e085e646e7c1e933a22c8b2d821ae6df
+git_range: f4cc0b0be1269c31f71fb5ea7f875aec669abee4..50a57389e085e646e7c1e933a22c8b2d821ae6df
+commit_count: 1
+rows:
+  - sha: 50a57389e085e646e7c1e933a22c8b2d821ae6df
+    source_ref: git:50a57389e085e646e7c1e933a22c8b2d821ae6df
+    short_sha: 50a5738
+    changed_paths:
+      - .ledger/releaseledger/data/ledgers/main/events/events.jsonl
+      - .ledger/releaseledger/data/ledgers/main/releases/v0.1.9/entries/entry-0003.md
+      - .ledger/releaseledger/data/ledgers/main/releases/v0.1.9/release.md
+      - audioexport/__init__.py
+      - audioexport/_workspace.py
+      - audioexport/book.py
+      - audioexport/bundle_inspection.py
+      - audioexport/document.py
+      - audioexport/pipeline.py
+      - docs/changelog.md
+      - tests/test_bundle_inspection.py
+      - uv.lock
+    stats:
+      files_changed: 12
+      insertions: 1430
+      deletions: 34
+    inspected: true
+    inspected_paths:
+      - .ledger/releaseledger/data/ledgers/main/events/events.jsonl
+      - .ledger/releaseledger/data/ledgers/main/releases/v0.1.9/entries/entry-0003.md
+      - .ledger/releaseledger/data/ledgers/main/releases/v0.1.9/release.md
+      - audioexport/__init__.py
+      - audioexport/_workspace.py
+      - audioexport/book.py
+      - audioexport/bundle_inspection.py
+      - audioexport/document.py
+      - audioexport/pipeline.py
+      - docs/changelog.md
+      - tests/test_bundle_inspection.py
+      - uv.lock
+    observed_behavior:
+      Exposes a per-output export lock and supports inspection of receipts
+      after composed WAVs are pruned, while validating final outputs.
+    public_impact: public
+    decision: accepted
+    stale: false
+    evidence_subject: "feat: export lock"
+    target_entry_id: entry-0001
+    notes: ""

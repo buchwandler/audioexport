@@ -1,0 +1,36 @@
+schema: releaseledger.entry-batch.v1
+operation: create
+schema_version: 1
+object_type: release_entry_batch
+release_version: v0.1.10
+git_base_ref: f4cc0b0be1269c31f71fb5ea7f875aec669abee4
+git_base_sha: f4cc0b0be1269c31f71fb5ea7f875aec669abee4
+git_head_ref: 50a57389e085e646e7c1e933a22c8b2d821ae6df
+git_head_sha: 50a57389e085e646e7c1e933a22c8b2d821ae6df
+git_object_format: sha1
+include_merges: nontrivial
+entries:
+  - kind: added
+    summary: Added an exclusive per-output lock for coordinating export operations
+    status: accepted
+    source_refs:
+      - git:50a57389e085e646e7c1e933a22c8b2d821ae6df
+    paths:
+      - .ledger/releaseledger/data/ledgers/main/events/events.jsonl
+      - .ledger/releaseledger/data/ledgers/main/releases/v0.1.9/entries/entry-0003.md
+      - .ledger/releaseledger/data/ledgers/main/releases/v0.1.9/release.md
+      - audioexport/__init__.py
+      - audioexport/_workspace.py
+      - audioexport/book.py
+      - audioexport/bundle_inspection.py
+      - audioexport/document.py
+      - audioexport/pipeline.py
+      - docs/changelog.md
+      - tests/test_bundle_inspection.py
+      - uv.lock
+    sources:
+      - git:50a57389e085e646e7c1e933a22c8b2d821ae6df
+    prs: []
+    issues: []
+    contributors:
+      - "@holgern"
